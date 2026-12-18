@@ -71,6 +71,8 @@ export function Caption({ children, style, size = 14 }: LabelProps) {
   return <Label style={[mono, { fontSize: size, textTransform: 'uppercase' }, style]}>{children}</Label>;
 }
 const paths = {
+  backup: 'M4 14v6h16v-6 M12 3v12m-5-5 5 5 5-5',
+  trash: 'M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7m4-7v7',
   history: 'M4 5v6h6 M4 11a9 9 0 1 1 1.5 6 M13 7v5l3 2',
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   back: 'M20 12H4m7-7-7 7 7 7',
@@ -174,11 +176,15 @@ export function Header({
   action,
   icon = 'dots',
   more,
+  moreLabel = 'Scoring options',
+  moreIcon = 'dots',
   onPress,
 }: {
   label: string;
   action?: string;
   more?: () => void;
+  moreLabel?: string;
+  moreIcon?: SymbolName;
   icon?: SymbolName;
   onPress: () => void;
 }) {
@@ -190,8 +196,8 @@ export function Header({
           {action ? <Label size={17}>{action}</Label> : <Icon name={icon} />}
         </Tap>
         {more && (
-          <Tap name="Scoring options" onPress={more}>
-            <Icon name="dots" />
+          <Tap name={moreLabel} onPress={more}>
+            <Icon name={moreIcon} />
           </Tap>
         )}
       </View>
@@ -368,13 +374,21 @@ const Digit = React.memo(function Digit({
   const { reduce } = useContext(Metrics);
   const [previous, setPrevious] = useState(from);
   const last = useRef(from);
+  const changedAt = useRef(0);
   const flip = useSharedValue(from === char ? 1 : 0);
   useEffect(() => {
     if (char === last.current) return;
-    setPrevious(last.current);
+    const now = Date.now();
+    const fast = reduce || now - changedAt.current < 165;
+    changedAt.current = now;
+    if (!fast) setPrevious(last.current);
     last.current = char;
+    if (fast) {
+      flip.value = 1;
+      return;
+    }
     flip.value = 0;
-    flip.value = withTiming(1, { duration: reduce ? 0 : 165 });
+    flip.value = withTiming(1, { duration: 165 });
   }, [char, reduce, flip]);
   const oldTop = useAnimatedStyle(() => ({
     transform: [{ scaleY: Math.max(0, 1 - 2 * flip.value) }],

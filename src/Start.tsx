@@ -16,7 +16,7 @@ export function useStart() {
     <Panel dismiss={cancel}>
       <Label size={26}>End the current game?</Label>
       <Label size={16} style={{ fontFamily: 'Medium' }}>
-        Your scores and rounds will stay in Game history. The new game starts with fresh scores.
+        Your rounds will stay in Game history.
       </Label>
       <View style={{ ...row, gap: 16 }}>
         <Tap name="Go back" onPress={cancel}>

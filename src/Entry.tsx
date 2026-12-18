@@ -46,12 +46,13 @@ export function Entry() {
   }, [player, indicator, cell, reduce, grid]);
   function choose(i: number) {
     setTyped('');
-    update({ draft: { ...draft, player: i } });
+    const current = useStore.getState().draft;
+    if (current) update({ draft: { ...current, player: i } });
   }
   const direction = game.mode === 'down' ? -1 : 1;
   function adjust(amount: number, relative = false, target = player) {
     const current = useStore.getState().draft;
-    if (!current) return;
+    if (!current || current.index !== index || current.scores[target] === undefined) return;
     const row = current.scores.slice();
     row[target] = stepScore(
       relative ? row[target]! : 0,
@@ -59,7 +60,7 @@ export function Entry() {
       relative ? settings.step : 1,
       game.mode,
     );
-    update({ draft: { ...current, scores: row } });
+    if (row[target] !== current.scores[target]) update({ draft: { ...current, scores: row } });
   }
   function input(k: string) {
     let text = typed;
@@ -78,13 +79,16 @@ export function Entry() {
   const label = edit ? 'Edit ' + pad(index + 1) : game.playoff ? 'Tiebreak' : 'Round ' + pad(index + 1);
   const action = edit ? 'Save changes' : 'Save round';
   const compact = height < 700;
+  const openSettings = () => update({ screen: 'settings', from: 'score' });
   return (
     <>
       <Header
         label="Cancel"
         action="Cancel"
         onPress={back}
-        more={game.mode === 'wins' ? undefined : () => setOptions(true)}
+        more={game.mode === 'wins' ? openSettings : () => setOptions(true)}
+        moreLabel={game.mode === 'wins' ? 'Settings' : 'Scoring options'}
+        moreIcon={game.mode === 'wins' ? 'gear' : 'dots'}
       />
       <Strip
         left={label}
@@ -234,7 +238,12 @@ export function Entry() {
                   {keys ? (
                     <Keypad input={input} />
                   ) : (
-                    <Dial key={player} value={score * direction} step={(n) => adjust(n, true)} />
+                    <Dial
+                      key={player}
+                      value={score * direction}
+                      unit={settings.step}
+                      onChange={(n) => adjust(n)}
+                    />
                   )}
                 </View>
               )}
@@ -252,7 +261,12 @@ export function Entry() {
           </Dock>
           {options && (
             <Panel dismiss={() => setOptions(false)}>
-              <Label size={23}>Score input</Label>
+              <View style={row}>
+                <Label size={23}>Score input</Label>
+                <Tap name="Settings" onPress={openSettings}>
+                  <Icon name="gear" size={22} />
+                </Tap>
+              </View>
               <Choice
                 values={inputs}
                 selected={method}
@@ -263,9 +277,6 @@ export function Entry() {
                   setOptions(false);
                 }}
               />
-              <Label size={15} style={{ fontFamily: 'Medium' }}>
-                Your points stay in place. We’ll remember this choice for future rounds.
-              </Label>
             </Panel>
           )}
         </>

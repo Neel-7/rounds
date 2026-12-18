@@ -85,15 +85,37 @@ export function removeRound(game: Game, index: number) {
     automaticEnd(next) || (game.end === 'manual' && game.finished && next.rounds.length > 0);
   return next;
 }
-export function ruleLabel(game: Rules) {
+export function ruleLabel(game: Rules, showGoal = true) {
   const mode = { low: 'Lowest wins', high: 'Highest wins', down: 'Countdown', wins: 'Most wins' }[
     game.mode
   ];
+  if (!showGoal) return mode;
   return (
     mode +
     ' · ' +
-    (game.end === 'manual' ? 'Open' : game.end === 'rounds' ? game.limit + ' rounds' : game.limit)
+    (game.end === 'manual'
+      ? 'Open'
+      : game.end === 'rounds'
+        ? game.limit + (game.limit === 1 ? ' round' : ' rounds')
+        : game.limit)
   );
+}
+
+export function gameDate(g: Game) {
+  return g.endedAt
+    ? new Date(g.endedAt).toLocaleString(undefined, {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+    : '';
+}
+export const roundCount = (g: Game) => g.rounds.length + (g.rounds.length === 1 ? ' round' : ' rounds');
+
+export function historyRule(game: Game) {
+  return ruleLabel(game, game.end !== 'rounds' || game.limit !== game.rounds.length);
 }
 
 export function rematch(game: Game) {

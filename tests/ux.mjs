@@ -147,7 +147,7 @@ try {
   await click('Game menu');
   await click('Game history');
   await shot('games');
-  await page.getByText(/Winner ·/).click();
+  await page.getByRole('button', { name: /^Winner ·/ }).click();
   await shot('archive');
   assert.equal(await page.getByRole('button', { name: 'Undo last round' }).count(), 0);
   assert.deepEqual((await state()).game.rounds, []);

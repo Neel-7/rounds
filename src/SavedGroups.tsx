@@ -20,7 +20,7 @@ export function SavedGroups() {
           <View style={{ flex: 1, justifyContent: 'center', gap: 10 }}>
             <Label size={26}>No saved groups yet</Label>
             <Label size={16} style={{ fontFamily: 'Medium' }}>
-              Create a group or save one from game history to play again with the same people and rules.
+              Create a group or save one from Game history.
             </Label>
           </View>
         }

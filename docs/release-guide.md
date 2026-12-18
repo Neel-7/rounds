@@ -39,7 +39,9 @@ Use a dedicated private signing key for public distribution. Keep a secure backu
 
 The APKs distributed before this release setup used the original local debug certificate. An APK signed with a different certificate cannot normally update an existing copy with the same package name. Never tell users to uninstall without explaining that their local game data can be lost.
 
-Public releases start at v1.4.1 with a new dedicated release signing key. They cannot update the older debug-signed test APKs. There is no automatic data migration in v1.4.1. The README and release notes explain this before installation. Keep the original test signing key backed up separately.
+Public releases start at v1.4.1 with a dedicated signing key. They cannot update the older debug-signed test APKs. Version 1.5 adds export and restore. The [v1.5.0 release](https://github.com/Neel-7/rounds/releases/tag/v1.5.0) includes a one-time migration APK and its separate SHA-256 checksum for users on test versions 1.0–1.4. Keep the migration download pinned to that release so it remains available after future updates. See the [migration steps](../README.md#moving-from-an-early-android-test-build).
+
+The migration APK was signed locally with the original test certificate and uploaded separately from the regular release workflow. Its certificate SHA-256 fingerprint is `fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`. Keep the test key separate from the release signing secrets. Only the regular release key signs `Rounds.apk`.
 
 The maintainer's local private backup is in the ignored .release-secrets directory. signing.json contains the key passwords and path. Keep an encrypted copy outside this checkout. This backup must never be included in a commit, release asset, screenshot or log.
 

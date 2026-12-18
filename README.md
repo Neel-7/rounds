@@ -10,15 +10,31 @@ An offline scorekeeper for one shared phone. The dial, flip counters and keypad 
 <p>
   <img src="docs/images/home.png" width="230" alt="Rounds Home with the mechanical player count dial">
   <img src="docs/images/tap.png" width="230" alt="Tap scoring with player meter pads">
+  <img src="docs/images/history.png" width="230" alt="Game history with individual scorecards">
 </p>
 
 ## Android installation
 
 Download Rounds.apk from the latest release, open it on an ARM64 Android phone and allow installation from the browser when Android asks. You can disable that permission again after installation. Install future releases over the existing app to retain local data when the signing certificate matches.
 
-**Upgrading from the earlier test APKs:** the first public release uses a new signing key. It cannot update the old debug-signed copy. Uninstalling the old copy deletes its games, groups and settings. Keep it until you have recorded the results you need. This version has no automatic data migration.
+**Still using a test APK from 1.0 through 1.4?** Keep it installed. Use the [one-time migration APK](https://github.com/Neel-7/rounds/releases/download/v1.5.0/Rounds-Migration-1.5.0-arm64.apk) and follow the [migration steps](#moving-from-an-early-android-test-build) before uninstalling.
 
 Updates are downloaded and installed manually. Each release includes its changes, installation notes and SHA256SUMS.txt. The source ZIP is for development.
+
+## Backup and restore
+
+In Rounds 1.5 or later on Android, open **Settings → Backup & restore → Save backup**. Pick a folder such as Documents. Wait for **Backup saved and verified**. The file includes the current game, any pending round, archived games, saved groups and settings. During score entry, open **…** and tap the gear to reach Settings. Wins mode shows the gear directly.
+
+Copy the JSON file to your new phone and choose **Restore from file**. Check the date and counts. **Replace & restore** replaces everything in Rounds on that phone. Save a backup of the destination first if it contains anything you want to keep. The file is unencrypted and includes names and scores, so keep it private. The web preview also supports backup downloads and file selection.
+
+### Moving from an early Android test build
+
+1. Install the [migration APK for test builds 1.0–1.4](https://github.com/Neel-7/rounds/releases/download/v1.5.0/Rounds-Migration-1.5.0-arm64.apk) as an update to your old copy. It uses the original test certificate. If Android refuses the update, stop and keep your old app.
+2. Open **Settings → Backup & restore → Save backup**. Save in Documents and wait for **Backup saved and verified**. Reopen the file with **Restore from file**, verify the counts and tap **Cancel**. Keep another copy somewhere safe.
+3. Only after checking your backup, uninstall the test copy. Uninstalling permanently removes its local data.
+4. Install the [latest regular APK](https://github.com/Neel-7/rounds/releases/latest/download/Rounds.apk), open **Backup & restore** and restore the file.
+
+If you installed the public release starting with 1.4.1, install the newer public APK over it. You can skip the migration APK and uninstall step.
 
 ## Repository guides
 
@@ -54,7 +70,7 @@ The first round opens with **Dial**. Use the **…** menu beside Cancel to chang
 
 The scoreboard shows each player’s round scores as tiles with the latest one highlighted. Swipe a long score list to review earlier rounds. The game menu can hide these scores for one game. Settings controls the default. Open the clock button on the scoreboard to edit or remove a round.
 
-**Game history** on the home screen and game menu lists games stored on this device. Rematches and new games preserve previous games with recorded rounds. Games replaced before finishing are marked as ended early. Viewing a saved game does not change the current one. The app can import the game, pending round and preferences stored by the first release. Games previously overwritten by that release cannot be recovered. No account or server is needed for gameplay.
+**Game history** on the home screen and game menu lists games stored on this device. Rematches and new games preserve previous games with recorded rounds. Games replaced before finishing are marked as ended early. Open a scorecard and tap the trash icon to delete a single game. Confirming removes that game and its rounds from this device. Deleting the current game also ends play. Saved groups and exported files are unaffected. The app can import the game, pending round and preferences stored by the first release. Games previously overwritten by that release cannot be recovered. No account or server is needed for gameplay.
 
 ## Development
 

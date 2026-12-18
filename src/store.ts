@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { initial, startSession, repository, type Snapshot } from './storage';
+import { initial, startSession, repository, withoutGame, type Snapshot } from './storage';
 import { draftFor, saveRound, totals, type Game } from './game';
 
 const repo = repository(AsyncStorage);
@@ -23,6 +23,7 @@ type State = Snapshot & {
   count: number;
   previous?: number[];
   ready: boolean;
+  replacing: boolean;
   error: 'load' | 'save' | null;
   from: Screen;
   update: (changes: Partial<Omit<State, 'update'>>) => void;
@@ -32,26 +33,61 @@ export const useStore = create<State>((set) => ({
   screen: 'home',
   count: 4,
   ready: false,
+  replacing: false,
   error: null,
   from: 'home',
   update: (changes) => set(changes.screen ? { previous: undefined, ...changes } : changes),
 }));
 export const update = useStore.getState().update;
+function session(state: Snapshot) {
+  const screen: Screen = state.draft
+    ? 'score'
+    : state.game?.finished
+      ? 'result'
+      : state.game
+        ? 'board'
+        : 'home';
+  return { ...state, screen, count: state.game?.names.length ?? 4 };
+}
 export async function restore() {
   try {
     const state = await repo.load();
     update({
-      ...state,
+      ...session(state),
       ready: true,
       error: null,
-      count: state.game?.names.length ?? 4,
-      screen: state.draft ? 'score' : state.game?.finished ? 'result' : state.game ? 'board' : 'home',
     });
   } catch {
     update({ error: 'load' });
   }
 }
+// Restore and deletion are explicit transactions. Keep the current screen and
+// snapshot intact until the storage index has committed.
+export async function replaceData(snapshot: Snapshot, deleting = false) {
+  const state = useStore.getState();
+  if (state.replacing) return;
+  update({ replacing: true });
+  try {
+    await repo.save(snapshot);
+    update({
+      ...session(snapshot),
+      ...(deleting && { screen: 'games' as const, count: state.count }),
+      from: deleting && snapshot.game ? state.from : 'home',
+      viewed: undefined,
+      editing: undefined,
+      error: null,
+      replacing: false,
+    });
+  } catch (error) {
+    update({ replacing: false });
+    throw error;
+  }
+}
+export function deleteGame(game: Game) {
+  return replaceData(withoutGame(useStore.getState(), game), true);
+}
 export function persist() {
+  if (useStore.getState().replacing) return;
   const { game, draft, settings, past, groups } = useStore.getState();
   repo
     .save({ game, draft, settings, past, groups })
@@ -63,6 +99,7 @@ export function persist() {
 useStore.subscribe((now, prev) => {
   if (
     prev.ready &&
+    !prev.replacing &&
     (now.past !== prev.past ||
       now.groups !== prev.groups ||
       now.game !== prev.game ||
@@ -101,6 +138,7 @@ export function submit() {
 }
 export function back() {
   const { screen, game, draft, from } = useStore.getState();
+  if (useStore.getState().replacing) return true;
   switch (screen) {
     case 'home':
       return false;

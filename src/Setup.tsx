@@ -21,6 +21,7 @@ import {
   ivory,
 } from './ui';
 import { editableNames, previousPlayers, MAX_PLAYERS } from './players';
+import { Backup } from './BackupPanel';
 import { PlayerPicker } from './PlayerPicker';
 import { useStart } from './Start';
 import { groupNameError, saveGroup } from './groups';
@@ -28,7 +29,7 @@ import { Dial, Keypad } from './Dial';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Choice, modes, inputs } from './Choices';
 import { update, back, showGame, useStore } from './store';
-import { bound, createGame, pad, presets, type Mode, type End } from './game';
+import { createGame, pad, presets, type Mode, type End } from './game';
 
 export function Home() {
   const { count, game } = useStore();
@@ -76,12 +77,7 @@ export function Home() {
             input={(k) => setInput((v) => (k === 'x' ? v.slice(0, -1) : v.length >= 2 ? k : v + k))}
           />
         ) : (
-          <Dial
-            count
-            maxSize={maxSize}
-            value={count}
-            step={(n) => update({ count: bound(useStore.getState().count + n, 2, MAX_PLAYERS) })}
-          />
+          <Dial count maxSize={maxSize} value={count} onChange={(count) => update({ count })} />
         )}
       </View>
       <View style={row}>
@@ -119,10 +115,10 @@ export function Home() {
   );
 }
 const descriptions = {
-  low: 'Lowest total wins. Add penalties each round.',
-  high: 'Highest total wins. Add or deduct points.',
-  down: 'Count down from a starting score. Lowest total wins.',
-  wins: 'Pick one winner each round. Each win is worth one point.',
+  low: 'Lowest total wins.',
+  high: 'Highest total wins.',
+  down: 'Subtract points from the starting score.',
+  wins: 'One point per round won.',
 };
 export function Setup() {
   const { count, game, past, viewed, settings, screen, editing, groups } = useStore();
@@ -357,19 +353,6 @@ export function Setup() {
             </View>
           )}
         </View>
-        {end === 'limit' && validLimit && validStart && (
-          <Label size={14} style={{ fontFamily: 'Medium' }}>
-            Ends when anyone reaches {limit}
-            {mode === 'down'
-              ? ' or less'
-              : mode === 'wins'
-                ? +limit === 1
-                  ? ' win'
-                  : ' wins'
-                : ' or more'}
-            .
-          </Label>
-        )}
         {(!validLimit || !validStart) && (
           <Label size={14} style={{ color: '#993206' }}>
             {!validStart
@@ -424,9 +407,6 @@ export function Setup() {
       {naming && (
         <Panel top dismiss={() => setNaming(false)}>
           {titleField}
-          <Label size={15} style={{ fontFamily: 'Medium' }}>
-            Find these players and rules in Saved groups.
-          </Label>
           <View style={{ ...row, gap: 16 }}>
             <Tap name="Cancel" onPress={() => setNaming(false)}>
               <Label size={16}>Cancel</Label>
@@ -461,6 +441,7 @@ export function Setup() {
 export function Settings() {
   const settings = useStore((s) => s.settings);
   const feedback = useContext(Feedback);
+  const [backup, setBackup] = useState(false);
   function set(changes: Partial<typeof settings>) {
     const { game } = useStore.getState();
     update({
@@ -471,16 +452,25 @@ export function Settings() {
   return (
     <>
       <Header label="Close settings" action="Done" onPress={back} />
-      <Strip left="Settings" />
+      <View style={{ ...row, flexWrap: 'wrap', marginBottom: 14 }}>
+        <Label size={26} style={{ fontFamily: 'Heavy' }}>
+          Settings
+        </Label>
+        {(Platform.OS === 'android' || Platform.OS === 'web') && (
+          <Tap name="Backup & restore" onPress={() => setBackup(true)}>
+            <View style={{ ...row, gap: 6 }}>
+              <Icon name="backup" size={19} />
+              <Label size={15}>Backup & restore</Label>
+            </View>
+          </Tap>
+        )}
+      </View>
       <ScrollView
         contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
         showsVerticalScrollIndicator={false}
       >
         <Caption>Default score input</Caption>
         <Choice values={inputs} selected={settings.input} select={(input) => set({ input })} />
-        <Label size={14} style={{ fontFamily: 'Medium' }}>
-          You can switch without losing points.
-        </Label>
         <Caption style={{ marginTop: 10 }}>Points per step</Caption>
         <Choice<number>
           values={[
@@ -492,18 +482,12 @@ export function Settings() {
           selected={settings.step}
           select={(step) => set({ step })}
         />
-        <Label size={14} style={{ fontFamily: 'Medium' }}>
-          Tap, swipe or turn the dial. Use the keypad for exact scores.
-        </Label>
         <Caption style={{ marginTop: 10 }}>Default scoring rules</Caption>
         <Choice
           values={modes}
           selected={settings.defaultMode}
           select={(defaultMode) => set({ defaultMode })}
         />
-        <Label size={14} style={{ fontFamily: 'Medium' }}>
-          {descriptions[settings.defaultMode]}
-        </Label>
         {(
           [
             ['showRounds', 'Round scores on board'],
@@ -531,6 +515,7 @@ export function Settings() {
           </View>
         ))}
       </ScrollView>
+      {backup && <Backup dismiss={() => setBackup(false)} />}
     </>
   );
 }

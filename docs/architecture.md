@@ -35,9 +35,17 @@ Defaults are merged when loading older settings. Missing history or groups from 
 
 Starting a replacement game archives the previous game if it has recorded rounds. An unfinished game is retained as ended early. Rematches copy players and rules and start with fresh scores. Editing or deleting a saved group does not change earlier results.
 
+## Backups and deletion
+
+The backup panel uses a versioned JSON file with an export timestamp. The parser in `src/backup.ts` validates the game rules, round dimensions and values, drafts, named groups and settings before offering a restore. It rejects files over 8 MiB and checks individual records for Android storage limits. Each import gets fresh local archive IDs. The store keeps the previous screen and data until the new index has been written. Deleting a game uses this same path. Removed archive records are cleaned up after the index changes.
+
+The local Expo module in `modules/rounds-documents` opens Android’s create and open document pickers. Only the selected file is accessed. The module reads back the exported bytes before confirming success. The web adapter uses downloads and a local file input. Backups contain unencrypted player data. No upload or account is involved.
+
 ## Scoring
 
 Pure functions in game.ts implement lowest, highest, countdown and wins rules. Games may finish at a score, after a round count or manually. Round entries are signed integers limited to six digits. Totals may exceed this per-round limit.
+
+The dial computes bounded values for every sample on the UI thread. A single pending preview and a 60 ms interval limit JavaScript work during a spin. Gesture finalization sends the last absolute value. A rapid sequence of changes skips overlapping flip animations.
 
 Tap and swipe express changes as steps. Countdown converts a forward step into a deduction. Keep these semantics in game logic so all input modes agree.
 

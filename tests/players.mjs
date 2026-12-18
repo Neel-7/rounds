@@ -76,7 +76,7 @@ try {
   assert.ok(await page.getByRole('radio', { name: 'Highest' }).isChecked());
   await click('Back');
   await click('Game history');
-  await page.getByText('Winner · Alex').click();
+  await page.getByRole('button', { name: /^Winner · Alex/ }).click();
   await page.waitForTimeout(300);
   await shot('details');
   await click('Reuse group');

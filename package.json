@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test --test-isolation=none tests/*.test.ts",
     "build:web": "expo export --platform web --output-dir dist/web",
-    "test:browser": "node tests/browser.mjs && node tests/sizes.mjs && node tests/modes.mjs && node tests/ux.mjs && node tests/players.mjs && node tests/groups.mjs && node tests/meters.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/sizes.mjs && node tests/modes.mjs && node tests/ux.mjs && node tests/players.mjs && node tests/groups.mjs && node tests/meters.mjs && node tests/transfer.mjs",
     "test:browser:local": "node scripts/test-browser.mjs"
   },
   "dependencies": {

@@ -44,16 +44,29 @@ export default function Rounds() {
   });
   const player = useAudioPlayer(require('../assets/click.wav'));
   const last = useRef(0);
+  const vibrating = useRef(false);
+  const seeking = useRef(false);
   const feedback = useCallback(() => {
-    if (Date.now() - last.current < 35) return;
+    if (Date.now() - last.current < 64) return;
     last.current = Date.now();
     const { settings } = useStore.getState();
-    if (settings.haptics && Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
-    if (settings.sound) {
+    if (settings.haptics && Platform.OS !== 'web' && !vibrating.current) {
+      vibrating.current = true;
+      Haptics.selectionAsync()
+        .catch(() => {})
+        .finally(() => {
+          vibrating.current = false;
+        });
+    }
+    if (settings.sound && !seeking.current && player.isLoaded) {
+      seeking.current = true;
       player
         .seekTo(0)
         .then(() => player.play())
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => {
+          seeking.current = false;
+        });
     }
   }, [player]);
   const { width: w, height: h } = useWindowDimensions();

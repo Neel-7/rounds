@@ -59,7 +59,7 @@ try {
   assert.deepEqual((await state()).game.rounds, [[1, 0, 0, 0]]);
   await click('Back');
   await click('Game history');
-  await page.getByText('View & replay').click();
+  await page.getByRole('button', { name: /^In progress ·/ }).click();
   await shot('replay');
   await click('Save group');
   assert.equal(await player(1).inputValue(), 'Joy');

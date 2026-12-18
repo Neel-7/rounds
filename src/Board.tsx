@@ -6,6 +6,9 @@ import { ScrollView, View, Pressable, FlatList } from 'react-native';
 import {
   Caption,
   Header,
+  Icon,
+  ink,
+  ivory,
   Flaps,
   Key,
   Dock,
@@ -18,12 +21,15 @@ import {
   hair,
   row,
 } from './ui';
-import { back, enter, showGame, startGame, update, useStore } from './store';
+import { back, deleteGame, enter, showGame, startGame, update, useStore } from './store';
 import {
   draftFor,
   totals,
   leaders,
   ruleLabel,
+  gameDate,
+  roundCount,
+  historyRule,
   pad,
   signed,
   removeRound,
@@ -192,22 +198,47 @@ export function History() {
   const readOnly = useStore((s) => s.screen === 'past');
   const game = useStore((s) => (readOnly ? s.viewed : s.game))!;
   const { width } = useContext(Metrics);
+  const [confirm, setConfirm] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const replacing = useStore((s) => s.replacing);
+  const active = useStore((s) => s.game === game && !game.finished);
   const [selected, setSelected] = useState<number>();
   const scores = totals(game);
-  const digits = Math.max(
-    ...scores.map((n) => String(n).length),
-    ...game.rounds.map((r) => Math.max(...r.map((n) => signed(n).length))),
+  const digits = game.rounds.reduce(
+    (max, round) => Math.max(max, ...round.map((n) => signed(n).length)),
+    Math.max(...scores.map((n) => String(n).length)),
   );
+  const best = leaders(game, scores);
   const cell = Math.max(
-    (width - 48) / game.names.length,
-    game.names.length <= 4 ? 60 : 86,
+    (width - 66) / game.names.length,
+    game.names.length <= 4 ? 54 : 86,
+    ...game.names.map((name) => name.length * 5),
     digits * 11 + 8,
   );
-  const head = (items: (number | string)[], title: string) => (
-    <View style={{ ...row, paddingVertical: 13, borderBottomWidth: 1.5 }}>
-      <Caption style={{ width: 48 }}>{title}</Caption>
+  const head = (items: (number | string)[], title: string, total = false) => (
+    <View
+      style={{
+        ...row,
+        paddingVertical: 13,
+        paddingHorizontal: 9,
+        backgroundColor: total ? ink : '#f9f5eb',
+      }}
+    >
+      <Caption size={12} style={{ width: 48, color: total ? ivory : ink }}>
+        {title}
+      </Caption>
       {items.map((item, i) => (
-        <Label key={i} lines={1} style={{ width: cell, textAlign: 'right' }} size={15}>
+        <Label
+          key={i}
+          lines={total ? 1 : 2}
+          style={{
+            width: cell,
+            textAlign: 'right',
+            color: total ? (best.includes(i) && best.length !== scores.length ? '#ff9456' : ivory) : ink,
+            fontVariant: ['tabular-nums'],
+          }}
+          size={total ? 17 : 15}
+        >
           {item}
         </Label>
       ))}
@@ -216,27 +247,45 @@ export function History() {
   return (
     <>
       <Header label="Back" action="Back" onPress={back} />
-      <Strip
-        left={readOnly ? 'Game details' : 'Round history'}
-        right={pad(game.rounds.length) + ' rounds'}
-      />
-      {readOnly && (
-        <View style={{ gap: 5, paddingBottom: 12 }}>
-          <Label size={20}>{ruleLabel(game)}</Label>
-          <Label size={15} style={{ fontFamily: 'Medium' }} lines={2}>
-            {game.names.map((n, i) => n + ' ' + scores[i]).join('  ·  ')}
-          </Label>
+      {readOnly ? (
+        <View style={{ ...row, gap: 5, paddingBottom: 14 }}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Label size={22} style={{ fontFamily: 'Heavy' }}>
+              {historyRule(game)}
+            </Label>
+            <Caption size={11}>{[roundCount(game), gameDate(game)].filter(Boolean).join(' · ')}</Caption>
+          </View>
+          <Tap
+            name="Delete game"
+            onPress={() => {
+              setFailed(false);
+              setConfirm(true);
+            }}
+          >
+            <Icon name="trash" size={22} />
+          </Tap>
         </View>
+      ) : (
+        <Strip left="Round history" right={roundCount(game)} />
       )}
-      {!game.rounds.length ? (
+      {!readOnly && !game.rounds.length ? (
         <View style={{ flex: 1, justifyContent: 'center' }}>
           <Label size={26}>No rounds yet</Label>
         </View>
       ) : (
-        <ScrollView horizontal style={{ flex: 1 }}>
-          <View style={{ width: cell * game.names.length + 48 }}>
+        <ScrollView horizontal style={{ flex: 1 }} contentContainerStyle={{ alignItems: 'flex-start' }}>
+          <View
+            style={{
+              width: cell * game.names.length + 66,
+              maxHeight: '100%',
+              backgroundColor: '#f5f1e780',
+              borderRadius: 10,
+              overflow: 'hidden',
+            }}
+          >
             {head(game.names, 'No.')}
             <FlatList
+              style={{ flexGrow: 0, flexShrink: 1 }}
               data={game.rounds}
               keyExtractor={(_, i) => String(i)}
               renderItem={({ item, index }) => (
@@ -245,18 +294,34 @@ export function History() {
                   role={readOnly ? undefined : 'button'}
                   accessibilityLabel={'Round ' + (index + 1)}
                   onPress={() => setSelected(index)}
-                  style={{ ...row, ...hair, paddingVertical: 16 }}
+                  style={({ pressed }) => ({
+                    ...row,
+                    paddingVertical: 14,
+                    paddingHorizontal: 9,
+                    backgroundColor: pressed ? '#ddc7b3' : index % 2 ? '#ffffff60' : 'transparent',
+                  })}
                 >
-                  <Caption style={{ width: 48 }}>{pad(index + 1)}</Caption>
+                  <Caption size={13} style={{ width: 48, color: '#645e53' }}>
+                    {pad(index + 1)}
+                  </Caption>
                   {item.map((score, i) => (
-                    <Label key={i} style={{ width: cell, textAlign: 'right' }} size={16}>
+                    <Label
+                      key={i}
+                      style={{
+                        width: cell,
+                        textAlign: 'right',
+                        fontVariant: ['tabular-nums'],
+                        color: score === 0 ? '#756e65' : ink,
+                      }}
+                      size={16}
+                    >
                       {signed(score)}
                     </Label>
                   ))}
                 </Pressable>
               )}
             />
-            {head(scores, 'Total')}
+            {head(scores, 'Total', true)}
           </View>
         </ScrollView>
       )}
@@ -266,19 +331,14 @@ export function History() {
         </Label>
       )}
       {readOnly && (
-        <>
-          <View style={row}>
-            <Tap name="Reuse group" onPress={() => update({ screen: 'setup' })}>
-              <Label size={15}>Reuse group</Label>
-            </Tap>
-            <Tap name="Save group" onPress={() => update({ screen: 'group' })}>
-              <Label size={15}>+ Save group</Label>
-            </Tap>
-          </View>
-          <Label size={14} style={{ fontFamily: 'Medium', textAlign: 'center' }}>
-            Same players and rules. Fresh scores.
-          </Label>
-        </>
+        <View style={{ ...row, marginTop: 8 }}>
+          <Tap name="Reuse group" onPress={() => update({ screen: 'setup' })}>
+            <Label size={15}>Reuse group</Label>
+          </Tap>
+          <Tap name="Save group" onPress={() => update({ screen: 'group' })}>
+            <Label size={15}>+ Save group</Label>
+          </Tap>
+        </View>
       )}
       <Dock>
         {!readOnly && game.rounds.length > 0 && (
@@ -296,6 +356,37 @@ export function History() {
         )}
       </Dock>
       {launch.confirmation}
+      {confirm && (
+        <Panel
+          dismiss={() => {
+            if (!replacing) setConfirm(false);
+          }}
+        >
+          <Label size={25}>{active ? 'End and delete this game?' : 'Delete this game?'}</Label>
+          <View style={{ gap: 5 }}>
+            <Label size={17} lines={2}>
+              {game.names.join(' · ')}
+            </Label>
+            <Caption size={11}>{[roundCount(game), gameDate(game)].filter(Boolean).join(' · ')}</Caption>
+          </View>
+          <Label size={15} style={{ fontFamily: 'Medium' }}>
+            {failed
+              ? 'Couldn’t delete this game. Try again.'
+              : 'All rounds in this game will be removed.'}
+          </Label>
+          <View style={{ ...row, gap: 20 }}>
+            <Tap name="Cancel" disabled={replacing} onPress={() => setConfirm(false)}>
+              <Label size={16}>Cancel</Label>
+            </Tap>
+            <Key
+              small
+              label="Delete"
+              disabled={replacing}
+              onPress={() => deleteGame(game).catch(() => setFailed(true))}
+            />
+          </View>
+        </Panel>
+      )}
       {selected !== undefined && (
         <Panel dismiss={() => setSelected(undefined)}>
           <Strip left={'Round ' + pad(selected + 1)} />

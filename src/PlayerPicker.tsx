@@ -51,8 +51,8 @@ export function PlayerPicker({ names, recent, cancel, apply }: Props) {
         {individual
           ? room === selected.length
             ? 'All 20 player spots are filled.'
-            : 'Pick players in order to fill empty spots.'
-          : 'Replace the names in setup with this group in its original order.'}
+            : 'Pick in player order.'
+          : 'This replaces the current names.'}
       </Label>
       {individual ? (
         <FlatList

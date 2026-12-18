@@ -1,14 +1,15 @@
-import React, { useContext, useMemo, useRef } from 'react';
+import React, { useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import { View, Image, Pressable, StyleSheet } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  cancelAnimation,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Line } from 'react-native-svg';
-import { detents } from './rotary';
+import { detents, dialAngle, turnDial } from './rotary';
 import { Feedback, Icon, Metrics, ink, orange, Label, row } from './ui';
 
 const Graduations = React.memo(function Graduations({ size }: { size: number }) {
@@ -33,8 +34,14 @@ const Graduations = React.memo(function Graduations({ size }: { size: number }) 
   );
 });
 
-type Props = { value: number; step: (amount: number) => void; count?: boolean; maxSize?: number };
-export function Dial({ value, step, count = false, maxSize = 395 }: Props) {
+type Props = {
+  value: number;
+  onChange: (value: number) => void;
+  unit?: number;
+  count?: boolean;
+  maxSize?: number;
+};
+export function Dial({ value, onChange, unit = 1, count = false, maxSize = 395 }: Props) {
   const { height, width, reduce } = useContext(Metrics);
   const feedback = useContext(Feedback);
   const size = Math.min(
@@ -43,50 +50,88 @@ export function Dial({ value, step, count = false, maxSize = 395 }: Props) {
     maxSize,
   );
   const d = size * 0.79;
-  const angle = useSharedValue(count ? value * 12 - 16 : value * 12);
+  const angle = useSharedValue(dialAngle(value, count));
+  const position = useSharedValue(value);
+  const sent = useSharedValue(value);
+  const queued = useSharedValue(false);
+  const postedAt = useSharedValue(0);
   const last = useSharedValue(0),
     rest = useSharedValue(0),
     time = useSharedValue(0);
-  const change = useRef(step);
-  change.current = step;
+  const change = useRef(onChange);
+  useLayoutEffect(() => {
+    change.current = onChange;
+    return () => {
+      change.current = () => {};
+    };
+  }, [onChange]);
   const gesture = useMemo(() => {
-    const tick = (n: number) => {
-      change.current(n);
+    const publish = (next: number) => {
+      queued.value = false;
+      change.current(next);
       feedback();
     };
     return Gesture.Pan()
       .minDistance(1)
       .maxPointers(1)
       .onBegin((e) => {
-        last.value = Math.atan2(e.y - d / 2, e.x - d / 2);
-        time.value = Date.now();
+        cancelAnimation(angle);
+        angle.value = count ? dialAngle(position.value, true) : (Math.round(angle.value / 12) % 30) * 12;
+        const x = e.x - d / 2,
+          y = e.y - d / 2;
+        last.value = Math.atan2(y, x);
+        time.value = x * x + y * y > d * d * 0.008 ? Date.now() : 0;
         rest.value = 0;
+        postedAt.value = 0;
       })
       .onUpdate((e) => {
         const x = e.x - d / 2,
           y = e.y - d / 2;
-        const now = Date.now(),
-          current = Math.atan2(y, x);
-        if (x * x + y * y > d * d * 0.008 && time.value > 0) {
+        const current = Math.atan2(y, x),
+          now = Date.now();
+        if (!Number.isFinite(current) || x * x + y * y <= d * d * 0.008) {
+          time.value = 0;
+          rest.value = 0;
+          return;
+        }
+        if (time.value > 0) {
           const diff = detents(last.value, current, rest.value, now - time.value, !count);
           rest.value = diff.remainder;
           if (diff.ticks) {
-            angle.value = count
-              ? Math.max(8, Math.min(224, angle.value + diff.ticks * 12))
-              : angle.value + diff.ticks * 12;
-            runOnJS(tick)(diff.ticks);
+            const next = turnDial(position.value, diff.ticks, unit, count);
+            if (next !== position.value) {
+              position.value = next;
+              angle.value = count ? dialAngle(next, true) : (angle.value + diff.ticks * 12) % 360;
+            }
           }
-          time.value = now;
-        } else time.value = x * x + y * y > d * d * 0.008 ? now : 0;
+        }
+        time.value = now;
         last.value = current;
+        // Animate every sample on the UI thread. Allow just one pending JS
+        // preview, independent of touch sampling rate or storage speed.
+        if (position.value !== sent.value && !queued.value && now - postedAt.value >= 60) {
+          queued.value = true;
+          postedAt.value = now;
+          sent.value = position.value;
+          runOnJS(publish)(position.value);
+        }
+      })
+      .onFinalize(() => {
+        if (position.value !== sent.value) {
+          sent.value = position.value;
+          runOnJS(publish)(position.value);
+        }
       });
-  }, [d, count, feedback, angle, last, rest, time]);
+  }, [d, count, unit, feedback, angle, last, rest, time, position, sent, queued, postedAt]);
   const turn = useAnimatedStyle(() => ({ transform: [{ rotate: angle.value + 'deg' }] }));
   const counter = useAnimatedStyle(() => ({ transform: [{ rotate: -angle.value + 'deg' }] }));
   const bump = (n: number) => {
-    const goal = count ? Math.max(8, Math.min(224, (value + n) * 12 - 16)) : angle.value + n * 12;
+    const next = turnDial(position.value, n, unit, count);
+    if (next === position.value) return;
+    position.value = sent.value = next;
+    const goal = count ? dialAngle(next, true) : angle.value + n * 12;
     angle.value = reduce ? goal : withTiming(goal, { duration: 80 });
-    step(n);
+    onChange(next);
     feedback();
   };
   return (

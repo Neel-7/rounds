@@ -3,6 +3,8 @@ node_modules/
 .expo/
 dist/
 android/
+!modules/rounds-documents/android/
+modules/rounds-documents/android/build/
 ios/
 coverage/
 playwright-report/
@@ -33,3 +35,6 @@ credentials.json
 
 # Local release signing backup
 .release-secrets/
+
+# Personal game exports
+Rounds-*.json
