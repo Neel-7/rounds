@@ -1,0 +1,32 @@
+# Dependencies, Expo state and generated builds
+node_modules/
+.expo/
+dist/
+android/
+ios/
+coverage/
+playwright-report/
+test-results/
+expo-env.d.ts
+*.tsbuildinfo
+*.log
+.DS_Store
+
+# Credentials and local settings
+.env
+.env.*
+!.env.example
+.aws/
+.codex/
+.agents/
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+key.properties
+credentials.json
+
+# Editor files
+.idea/
+.vscode/

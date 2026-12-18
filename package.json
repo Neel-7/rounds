@@ -1,0 +1,58 @@
+{
+  "name": "rounds-dial",
+  "main": "expo-router/entry",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "expo start",
+    "dev": "expo start --web",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
+    "web": "expo start --web",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test --test-isolation=none tests/*.test.ts",
+    "build:web": "expo export --platform web --output-dir dist/web",
+    "test:browser": "node tests/browser.mjs && node tests/sizes.mjs && node tests/modes.mjs && node tests/ux.mjs && node tests/players.mjs && node tests/groups.mjs && node tests/meters.mjs",
+    "test:browser:local": "node scripts/test-browser.mjs"
+  },
+  "dependencies": {
+    "@expo-google-fonts/barlow-condensed": "^0.4.0",
+    "@expo-google-fonts/ibm-plex-mono": "^0.4.0",
+    "@expo-google-fonts/inter": "^0.4.0",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "^55.0.32",
+    "expo-asset": "~55.0.20",
+    "expo-audio": "~55.0.18",
+    "expo-constants": "~55.0.17",
+    "expo-font": "~55.0.8",
+    "expo-haptics": "~55.0.18",
+    "expo-linear-gradient": "~55.0.18",
+    "expo-linking": "~55.0.17",
+    "expo-router": "~55.0.18",
+    "expo-status-bar": "~55.0.6",
+    "expo-system-ui": "~55.0.22",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-native": "0.83.10",
+    "react-native-gesture-handler": "~2.30.0",
+    "react-native-keyboard-controller": "^1.20.7",
+    "react-native-reanimated": "4.2.1",
+    "react-native-safe-area-context": "~5.6.2",
+    "react-native-screens": "~4.23.0",
+    "react-native-svg": "15.15.3",
+    "react-native-web": "~0.21.0",
+    "react-native-worklets": "0.7.4",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "~19.2.2",
+    "playwright-core": "^1.55.0",
+    "prettier": "^3.6.0",
+    "tsx": "^4.20.5",
+    "typescript": "~5.9.2"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  }
+}
