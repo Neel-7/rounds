@@ -26,7 +26,13 @@ export const ink = '#171715',
   shell = '#e2dfd8',
   ivory = '#fff9e9';
 export const Feedback = createContext(() => {});
-export const Metrics = createContext({ width: 350, height: 750, reduce: false });
+export const Metrics = createContext({
+  width: 350,
+  height: 750,
+  safeTop: 0,
+  safeBottom: 0,
+  reduce: false,
+});
 export const row = {
   flexDirection: 'row',
   alignItems: 'center',
@@ -322,7 +328,7 @@ export function Panel({
   dismiss: () => void;
   top?: boolean;
 }) {
-  const { reduce } = useContext(Metrics);
+  const { reduce, safeTop, safeBottom } = useContext(Metrics);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       dismiss();
@@ -346,15 +352,20 @@ export function Panel({
         onPress={dismiss}
       />
       <Animated.View
+        testID="panel"
         accessibilityViewIsModal
         entering={reduce ? undefined : (top ? FadeInUp : FadeInDown).duration(185)}
         style={{
           backgroundColor: shell,
-          borderRadius: 22,
-
-          padding: 22,
+          borderTopLeftRadius: top ? 0 : 22,
+          borderTopRightRadius: top ? 0 : 22,
+          borderBottomLeftRadius: top ? 22 : 0,
+          borderBottomRightRadius: top ? 22 : 0,
+          paddingHorizontal: 22,
+          paddingTop: 22 + (top ? safeTop : 0),
+          paddingBottom: 22 + (top ? 0 : safeBottom),
           gap: 15,
-          boxShadow: '0 -4px 30px #0004',
+          boxShadow: top ? '0 4px 30px #0004' : '0 -4px 30px #0004',
         }}
       >
         {children}

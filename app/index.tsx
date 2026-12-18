@@ -77,6 +77,8 @@ export default function Rounds() {
   const padding = width < 365 ? 16 : 22;
   const safeTop = framed ? 12 : insets.top;
   const safeBottom = framed ? 8 : insets.bottom;
+  // Inset the content only. Absolute panel backdrops need the full screen.
+  const safePadding = { paddingTop: safeTop, paddingBottom: safeBottom };
   const screen = useStore((s) => s.screen);
   const ready = useStore((s) => s.ready);
   const error = useStore((s) => s.error);
@@ -107,8 +109,6 @@ export default function Rounds() {
             height,
             borderRadius: framed ? 32 : 0,
             overflow: 'hidden',
-            paddingTop: safeTop,
-            paddingBottom: safeBottom,
             boxShadow: framed
               ? '0 24px 54px #0008, 0 0 0 2px #121212, inset 0 1px 3px #fff, 0 0 0 4px #71716f'
               : undefined,
@@ -120,25 +120,39 @@ export default function Rounds() {
             style={[StyleSheet.absoluteFill, { width: '100%', height: '100%', opacity: 0.048 }]}
           />
           <Metrics.Provider
-            value={{ width: width - 2 * padding, height: height - safeTop - safeBottom, reduce }}
+            value={{
+              width: width - 2 * padding,
+              height: height - safeTop - safeBottom,
+              safeTop,
+              safeBottom,
+              reduce,
+            }}
           >
-            {error === 'save' && (
-              <Pressable onPress={persist}>
-                <Label size={14} style={{ textAlign: 'center', color: '#8b2103' }}>
-                  Changes unsaved · Tap to retry
-                </Label>
-              </Pressable>
-            )}
             {ready && (fonts || fontError) ? (
               <Animated.View
                 key={screen}
                 entering={reduce ? undefined : FadeIn.duration(135)}
-                style={{ flex: 1, paddingHorizontal: padding }}
+                style={{ flex: 1, paddingHorizontal: padding, ...safePadding }}
               >
+                {error === 'save' && (
+                  <Pressable onPress={persist}>
+                    <Label size={14} style={{ textAlign: 'center', color: '#8b2103' }}>
+                      Changes unsaved · Tap to retry
+                    </Label>
+                  </Pressable>
+                )}
                 <Screen />
               </Animated.View>
             ) : (
-              <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24 }}>
+              <View
+                style={{
+                  flex: 1,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 24,
+                  ...safePadding,
+                }}
+              >
                 <Brand />
                 {error === 'load' && (
                   <Tap name="Retry" onPress={restore}>

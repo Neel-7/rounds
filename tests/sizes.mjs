@@ -2,10 +2,10 @@ import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
-  for (const [width, height, count] of [
+  for (const [width, height, count, top = 0, bottom = 0] of [
     [320, 568, 2],
-    [390, 844, 4],
-    [375, 667, 8],
+    [390, 844, 4, 45, 24],
+    [375, 667, 8, 24, 48],
     [430, 932, 20],
     [1366, 768, 4],
   ]) {
@@ -15,6 +15,10 @@ try {
       hasTouch: width < 600,
     });
     page.setDefaultTimeout(3500);
+    if (top || bottom) {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom } });
+    }
     const shot = async (name) => {
       await page.waitForTimeout(260);
       await page.screenshot({ path: '/tmp/rounds-' + width + name + '.png' });
@@ -23,6 +27,18 @@ try {
     const click = async (name) => {
       await btn(name).click();
       await page.waitForTimeout(130);
+    };
+    const checkPanel = async (edge) => {
+      await shot(edge + '-panel');
+      assert.deepEqual(await btn('Dismiss menu').boundingBox(), { x: 0, y: 0, width, height });
+      const panel = page.getByTestId('panel');
+      const rect = await panel.boundingBox();
+      assert.equal(edge === 'top' ? rect.y : rect.y + rect.height, edge === 'top' ? 0 : height);
+      const corners = await panel.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return [style.borderTopLeftRadius, style.borderBottomLeftRadius];
+      });
+      assert.deepEqual(corners, edge === 'top' ? ['0px', '22px'] : ['22px', '0px']);
     };
     await page.goto(process.env.ROUNDS_URL || 'http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
     await shot('home');
@@ -46,6 +62,13 @@ try {
     await shot('setup');
     const remove = await btn('Remove player 1').boundingBox();
     assert.ok(remove.x + remove.width <= width);
+    if (top) {
+      await click('Save group');
+      await checkPanel('top');
+      const field = await page.getByLabel('Group name', { exact: true }).boundingBox();
+      assert.ok(field.y > top);
+      await click('Cancel');
+    }
     await click('Start game');
     await shot('board');
     await click('+ Add round');
@@ -53,7 +76,13 @@ try {
     await click('Increase');
     await click('Next');
     await click('Scoring options');
-    await page.getByRole('radio', { name: 'Keypad' }).click();
+    const keypad = page.getByRole('radio', { name: 'Keypad' });
+    if (bottom) {
+      await checkPanel('bottom');
+      const key = await keypad.boundingBox();
+      assert.ok(key.y + key.height <= height - bottom - 21);
+    }
+    await keypad.click();
     await click('9');
     await shot('keys');
     await click('Save round');
