@@ -1,11 +1,24 @@
 # Rounds
 
+[![Checks](https://github.com/Neel-7/rounds/actions/workflows/checks.yml/badge.svg)](https://github.com/Neel-7/rounds/actions/workflows/checks.yml)
+[![Latest release](https://img.shields.io/github/v/release/Neel-7/rounds)](https://github.com/Neel-7/rounds/releases/latest)
+
+**[Download the latest Android APK](https://github.com/Neel-7/rounds/releases/latest/download/Rounds.apk)** · [All releases](https://github.com/Neel-7/rounds/releases)
+
 An offline scorekeeper for one shared phone. The dial, flip counters and keypad work with 2–20 players. The app uses Expo SDK 55 and TypeScript.
 
 <p>
   <img src="docs/images/home.png" width="230" alt="Rounds Home with the mechanical player count dial">
   <img src="docs/images/tap.png" width="230" alt="Tap scoring with player meter pads">
 </p>
+
+## Android installation
+
+Download Rounds.apk from the latest release, open it on an ARM64 Android phone and allow installation from the browser when Android asks. You can disable that permission again after installation. Install future releases over the existing app to retain local data when the signing certificate matches.
+
+**Upgrading from the earlier test APKs:** the first public release uses a new signing key. It cannot update the old debug-signed copy. Uninstalling the old copy deletes its games, groups and settings. Keep it until you have recorded the results you need. This version has no automatic data migration.
+
+Updates are downloaded and installed manually. Each release includes its changes, installation notes and SHA256SUMS.txt. The source ZIP is for development.
 
 ## Repository guides
 
@@ -66,7 +79,7 @@ npm run test:browser:local
 
 The browser runner builds a web preview, starts a temporary local server, executes the scenarios and closes the server. It requires Google Chrome. To test an existing preview server, set ROUNDS_URL and use npm run test:browser instead. Screenshots are written to the system temporary directory.
 
-GitHub Actions runs type checks, logic tests, the web build and browser scenarios on main pushes and pull requests. Web previews and failure screenshots are retained for seven days. CI does not publish the app or build signed Android releases.
+GitHub Actions runs type checks, logic tests, the web build and browser scenarios on main pushes and pull requests. Web previews and failure screenshots are retained for seven days. Version tags trigger a separate Android release workflow after these checks pass. It builds a signed ARM64 APK, verifies the package and signing certificate, and publishes the download with a checksum.
 
 Run `npx expo export --platform android --output-dir dist/android` or the equivalent for iOS to check the native JavaScript bundles.
 
@@ -76,6 +89,6 @@ For device checks, try a fast dial rotation through the angle seam, rapid player
 
 The app bundles the dial layers, noise texture, cropped dial icons and synthesized key sound. Regenerate them with `node scripts/materials.mjs`. The typefaces are Inter, Barlow Condensed and IBM Plex Mono, bundled through the Expo Google Fonts packages.
 
-## Ownership
+## License
 
-This repository is private. No open-source license has been selected. Bundled fonts retain their upstream licenses in the installed Expo Google Fonts packages. Review third-party asset licenses and select project licensing before public distribution of the source.
+Rounds is available under the [MIT license](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for bundled font licenses and dependency attribution.

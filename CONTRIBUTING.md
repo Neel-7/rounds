@@ -41,4 +41,4 @@ Follow [design guidelines](docs/design-guidelines.md). Respect system and app re
 
 Commit package-lock.json alongside dependency changes. Explain why a new dependency is needed. Keep generated native folders, signing credentials and APKs outside Git. See [release instructions](docs/release-guide.md) before making an installable update.
 
-This is a private project. No open-source license has been selected. Confirm ownership and licensing before importing third-party assets or making the repository public.
+Contributions to Rounds are provided under the project MIT license. Keep third-party notices intact and confirm licensing before importing assets. Release signing secrets are available only to trusted tagged release jobs.

@@ -1,0 +1,121 @@
+name: Android release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  metadata:
+    name: Validate release tag
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
+      notes: ${{ steps.version.outputs.notes }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+      - name: Require a tag from main
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          test "$REF_TYPE" = tag
+          git merge-base --is-ancestor HEAD origin/main
+      - id: version
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: node scripts/release-metadata.mjs "$TAG_NAME"
+
+  checks:
+    name: Release checks
+    needs: metadata
+    uses: ./.github/workflows/checks.yml
+
+  android:
+    name: Build and publish signed APK
+    needs: [metadata, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      CI: '1'
+      EXPO_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check signing credentials
+        env:
+          KEYSTORE: ${{ secrets.ROUNDS_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ROUNDS_KEYSTORE_PASSWORD }}
+          ALIAS: ${{ secrets.ROUNDS_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ROUNDS_KEY_PASSWORD }}
+          CERTIFICATE: ${{ vars.ROUNDS_SIGNING_SHA256 }}
+        run: |
+          test -n "$KEYSTORE" && test -n "$STORE_PASSWORD"
+          test -n "$ALIAS" && test -n "$KEY_PASSWORD" && test -n "$CERTIFICATE"
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - name: Build signed ARM64 APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ROUNDS_KEYSTORE_BASE64 }}
+          ROUNDS_KEYSTORE_PATH: ${{ runner.temp }}/rounds-release.keystore
+          ROUNDS_KEYSTORE_PASSWORD: ${{ secrets.ROUNDS_KEYSTORE_PASSWORD }}
+          ROUNDS_KEY_ALIAS: ${{ secrets.ROUNDS_KEY_ALIAS }}
+          ROUNDS_KEY_PASSWORD: ${{ secrets.ROUNDS_KEY_PASSWORD }}
+          NODE_ENV: production
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$ROUNDS_KEYSTORE_PATH"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ROUNDS_KEYSTORE_PATH"
+          cd android
+          ./gradlew :app:assembleRelease --max-workers=2 -PreactNativeArchitectures=arm64-v8a
+      - name: Verify signature and package
+        env:
+          ROUNDS_SIGNING_SHA256: ${{ vars.ROUNDS_SIGNING_SHA256 }}
+        run: |
+          set -euo pipefail
+          export ROUNDS_BUILD_TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          node scripts/verify-apk.mjs android/app/build/outputs/apk/release/app-release.apk
+      - name: Prepare download and checksum
+        run: |
+          mkdir -p dist/release
+          cp android/app/build/outputs/apk/release/app-release.apk dist/release/Rounds.apk
+          cd dist/release
+          sha256sum Rounds.apk > SHA256SUMS.txt
+      - name: Publish stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.metadata.outputs.tag }}
+          NOTES: ${{ needs.metadata.outputs.notes }}
+        run: |
+          set -euo pipefail
+          # Creating a draft first makes the APK available before the release goes live.
+          # Do not overwrite an existing published version on a retry.
+          gh release create "$TAG" --verify-tag --draft --title "Rounds $TAG" --notes-file "$NOTES"
+          gh release upload "$TAG" dist/release/Rounds.apk dist/release/SHA256SUMS.txt
+          gh release edit "$TAG" --draft=false --latest

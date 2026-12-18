@@ -30,3 +30,6 @@ credentials.json
 # Editor files
 .idea/
 .vscode/
+
+# Local release signing backup
+.release-secrets/
